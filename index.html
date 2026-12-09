@@ -10836,7 +10836,6 @@ function onLibPredChange(e) {
       if (bestMatches.length) {
         bestMatches.forEach(s => {
           const who = s.exactNames.length > 1 ? s.exactNames.slice(0, -1).join(', ') + ' y ' + s.exactNames[s.exactNames.length - 1] : s.exactNames.join('');
-          // Sin emoji: la fuente Helvetica del PDF no tiene ✅ y eso rompía el ajuste de la línea.
           let line = 'Partido' + (bestMatches.length > 1 ? 's' : '') + ' más acertado' + (bestMatches.length > 1 ? 's' : '') + ': ' + pdfFmtMatchShort(s.row) +
             ' - ' + s.ex + ' de ' + totalPlayers + ' acertaron el marcador exacto' + (who ? (' (' + who + ')') : '') + '.';
           if (bestScore === totalPlayers) line += ' ¡Todos lo clavaron!';
@@ -10864,9 +10863,6 @@ function onLibPredChange(e) {
     }
 
     function pdfWriteAnalysis(doc, y, analysis) {
-      // Primero se calcula la caja y LUEGO se dibuja el título: así título + caja viajan juntos.
-      // Se limpia el texto: Helvetica no tiene emojis ni guion largo; esos caracteres
-      // hacían que el medidor creyera que la línea cabía y se saliera de la caja.
       const pdfCleanText = (s) => String(s).replace(/✅/g, '').replace(/—/g, ' - ').replace(/·/g, '-').replace(/[^\x20-\xFF]/g, '');
       const wrapped = [];
       doc.setFont('helvetica', 'normal');
@@ -10875,7 +10871,7 @@ function onLibPredChange(e) {
         const parts = doc.splitTextToSize(pdfCleanText(line), 170);
         parts.forEach(p => wrapped.push(p));
       });
-      const boxH = 6 + wrapped.length * 4.8;
+      const boxH = 6 + wrapped.length * 4.3;
       y = pdfEnsureSpace(doc, y, boxH + 20);
       y = pdfSectionTitle(doc, y, 'Análisis de la jornada');
       doc.setFillColor(245, 248, 252);
@@ -10883,7 +10879,7 @@ function onLibPredChange(e) {
       doc.roundedRect(14, y - 3, 182, boxH, 2, 2, 'FD');
       doc.setTextColor(40, 50, 60);
       wrapped.forEach((line, i) => {
-        doc.text(line, 18, y + 2 + i * 4.8);
+        doc.text(line, 18, y + 2 + i * 4.3);
       });
       y += boxH + 4;
 
@@ -10898,11 +10894,11 @@ function onLibPredChange(e) {
           { pre: 'El terceris es ', name: p.third.name, id: p.third.id, mid: ' con el ', pct: p.third.pct.toFixed(1) + '%', post: ' de aciertos' },
           { pre: 'El DON PELMAZO es ', name: p.last.name, id: p.last.id, mid: ' con un paupérrimo ', pct: p.last.pct.toFixed(1) + '%', post: ' de aciertos', pelmazo: true }
         ];
-        const ph = 6 + podiumLines.length * 6.2;
+        const ph = 5 + podiumLines.length * 5.4;
         doc.setFillColor(10, 22, 40);
         doc.roundedRect(14, y - 3, 182, ph, 2, 2, 'F');
         podiumLines.forEach((L, i) => {
-          const py = y + 2 + i * 6.2;
+          const py = y + 2 + i * 5.4;
           let x = 18;
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(9);
@@ -11113,24 +11109,24 @@ function onLibPredChange(e) {
       return 16;
     }
     function pdfSectionTitle(doc, y, text) {
-      // Reserva título + cabecera + primeras filas: el título nunca queda solo al final de una página.
-      y = pdfEnsureSpace(doc, y, 55);
+      // Reserva ajustada: título + cabecera + primeras filas, sin empujar secciones enteras a otra hoja.
+      y = pdfEnsureSpace(doc, y, 38);
       doc.setFillColor(0, 230, 118);
       doc.roundedRect(14, y - 3.5, 2.2, 6, 0.8, 0.8, 'F');
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(11);
       doc.setTextColor(10, 22, 40);
       doc.text(text, 20, y);
-      return y + 7;
+      return y + 6;
     }
 
     function pdfWriteRanking(doc, y, ranking, heading) {
       y = pdfSectionTitle(doc, y, heading);
-      const rowH = 8;
+      const rowH = 6.5;  // Tablas un poco más compactas para que quepan dos en una hoja
       const tableW = 182;
       const x0 = 14;
       // Cabecera tabla
-      y = pdfEnsureSpace(doc, y, rowH * 5 + 6);
+      y = pdfEnsureSpace(doc, y, rowH * 2 + 4);
       doc.setFillColor(18, 38, 64);
       doc.roundedRect(x0, y - 4, tableW, rowH, 1.5, 1.5, 'F');
       doc.setFont('helvetica', 'bold');
@@ -11156,7 +11152,7 @@ function onLibPredChange(e) {
         else if (i === 1) doc.setFillColor(255, 213, 79);
         else if (i === 2) doc.setFillColor(66, 165, 245);
         else doc.setFillColor(180, 190, 200);
-        doc.circle(x0 + 6, y - 1.2, 2.6, 'F');
+        doc.circle(x0 + 6, y - 1.2, 2.2, 'F');
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7);
         doc.setTextColor(i < 3 ? 10 : 40, i < 3 ? 22 : 40, i < 3 ? 40 : 40);
@@ -11180,7 +11176,7 @@ function onLibPredChange(e) {
         doc.text(String(r.played), x0 + 160, y);
         y += rowH;
       });
-      return y + 4;
+      return y + 2;
     }
 
     function pdfShortTeam(name, maxW, doc) {
