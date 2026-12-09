@@ -10836,8 +10836,9 @@ function onLibPredChange(e) {
       if (bestMatches.length) {
         bestMatches.forEach(s => {
           const who = s.exactNames.length > 1 ? s.exactNames.slice(0, -1).join(', ') + ' y ' + s.exactNames[s.exactNames.length - 1] : s.exactNames.join('');
-          let line = '✅ Partido' + (bestMatches.length > 1 ? 's' : '') + ' más acertado' + (bestMatches.length > 1 ? 's' : '') + ': ' + pdfFmtMatchShort(s.row) +
-            ' — ' + s.ex + ' de ' + totalPlayers + ' acertaron el marcador exacto' + (who ? (' (' + who + ')') : '') + '.';
+          // Sin emoji: la fuente Helvetica del PDF no tiene ✅ y eso rompía el ajuste de la línea.
+          let line = 'Partido' + (bestMatches.length > 1 ? 's' : '') + ' más acertado' + (bestMatches.length > 1 ? 's' : '') + ': ' + pdfFmtMatchShort(s.row) +
+            ' - ' + s.ex + ' de ' + totalPlayers + ' acertaron el marcador exacto' + (who ? (' (' + who + ')') : '') + '.';
           if (bestScore === totalPlayers) line += ' ¡Todos lo clavaron!';
           else line += ' ¡Casi todos lo clavaron!';
           lines.push(line);
@@ -10863,17 +10864,20 @@ function onLibPredChange(e) {
     }
 
     function pdfWriteAnalysis(doc, y, analysis) {
-      y = pdfSectionTitle(doc, y, 'Análisis de la jornada');
-      // Caja de texto (altura según líneas, con wrap)
+      // Primero se calcula la caja y LUEGO se dibuja el título: así título + caja viajan juntos.
+      // Se limpia el texto: Helvetica no tiene emojis ni guion largo; esos caracteres
+      // hacían que el medidor creyera que la línea cabía y se saliera de la caja.
+      const pdfCleanText = (s) => String(s).replace(/✅/g, '').replace(/—/g, ' - ').replace(/·/g, '-').replace(/[^\x20-\xFF]/g, '');
       const wrapped = [];
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
       analysis.lines.forEach(line => {
-        const parts = doc.splitTextToSize(line, 174);
+        const parts = doc.splitTextToSize(pdfCleanText(line), 170);
         parts.forEach(p => wrapped.push(p));
       });
       const boxH = 6 + wrapped.length * 4.8;
-      y = pdfEnsureSpace(doc, y, boxH + 4);
+      y = pdfEnsureSpace(doc, y, boxH + 20);
+      y = pdfSectionTitle(doc, y, 'Análisis de la jornada');
       doc.setFillColor(245, 248, 252);
       doc.setDrawColor(30, 58, 95);
       doc.roundedRect(14, y - 3, 182, boxH, 2, 2, 'FD');
