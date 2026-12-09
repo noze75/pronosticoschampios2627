@@ -5558,7 +5558,7 @@ const TRIVIA_BANK = {"version":4,"currency":"pesos","ladder":[{"step":1,"prize":
       renderLeaderboard();
       renderStats();
       renderPersonalBar();
-      if (typeof renderResumenDashboard === 'function') renderResumenDashboard();
+      if (typeof renderResumenDashboard === 'function') renderResumenDashboard(0);
       if (document.getElementById('juegos')?.classList.contains('active')) renderTrivia();
       toast('Datos actualizados desde la nube');
     }
@@ -11476,50 +11476,60 @@ function onLibPredChange(e) {
 
     function dashExecPlayerColor(id){ return { baez:'#ff9800', juan:'#ce93d8', marrugo:'#4dd0e1', mauricio:'#f48fb1' }[id] || '#00e676'; }
     function dashHexToRgb(hex){ const h = hex.replace('#',''); return [parseInt(h.substring(0,2),16), parseInt(h.substring(2,4),16), parseInt(h.substring(4,6),16)]; }
-    function renderResumenDashboard(){
+    function renderResumenDashboard(retry){
+      retry = retry || 0;
       const body = document.getElementById('dashExecBody'); if (!body) return;
-      if (typeof pdfCollectMatchRows !== 'function') return;
-      const scopeEl = document.getElementById('resumenClScope');
-      const scope = scopeEl ? scopeEl.value : 'acc';
-      const sub = document.getElementById('dashExecSubtitle');
-      const matches = scope === 'acc' ? MATCHES.slice() : MATCHES.filter(m => m.jornada === parseInt(scope, 10));
-      if (sub) sub.textContent = scope === 'acc' ? 'Acumulado · toda la fase de liga' : ('Jornada ' + scope + ' · ' + (typeof JORNADA_DATES_PDF !== 'undefined' ? (JORNADA_DATES_PDF[parseInt(scope,10)] || '') : ''));
-      const rows = pdfCollectMatchRows(matches, data.results || {}, data.predictions || {});
-      if (!rows.length){ body.innerHTML = '<p class="dash-empty">Aún no hay partidos con resultado real en este alcance. Cambia el alcance arriba o espera a que terminen partidos.</p>'; return; }
-      const ranking = pdfRankingFromRows(rows);
-      const allRows = pdfCollectMatchRows(MATCHES, data.results || {}, data.predictions || {});
-      const warRanking = pdfRankingFromRows(allRows);
-      const analysis = pdfBuildAnalysis(rows, ranking, warRanking);
-      const maxPts = Math.max(1, ...ranking.map(r => Math.max(0, r.pts)));
-      const leader = ranking[0], last = ranking[ranking.length - 1];
-      const mostExact = ranking.slice().sort((a,b)=>b.exact-a.exact||b.pts-a.pts)[0];
-      const mostNp = ranking.slice().sort((a,b)=>b.np-a.np||a.pts-b.pts)[0];
-      const kpi = (label, name, val, pct, color) => '<div class="dash-kpi"><small>'+label+'</small><b style="color:'+color+'">'+name+'</b><span>'+val+'</span><div class="bar"><i style="width:'+pct+'%;background:'+color+'"></i></div></div>';
-      const kpis = '<div class="dash-kpis">'
-        + kpi('👑 Líder', leader.name, leader.pts + ' pts', Math.round(leader.pts / maxPts * 100), dashExecPlayerColor(leader.id))
-        + kpi('🎯 Más exactos', mostExact.name, mostExact.exact + ' marcadores', Math.round((mostExact.exact / Math.max(1, rows.length)) * 100), '#42a5f5')
-        + kpi('⚠️ Más NP', (mostNp && mostNp.np > 0) ? mostNp.name : 'Ninguno', (mostNp ? mostNp.np : 0) + ' NP', Math.round(((mostNp ? mostNp.np : 0) / Math.max(1, rows.length)) * 100), '#ef5350')
-        + kpi('🐢 Último', last.name, last.pts + ' pts', Math.round(Math.max(0, last.pts) / maxPts * 100), dashExecPlayerColor(last.id))
-        + '</div>';
-      const podium = analysis.podium ? '<div class="dash-card"><h4>🏆 Podio general (STATS)</h4>' + [
-        { t:'👑 Don Efecty', p: analysis.podium.first }, { t:'🥈 Segundón', p: analysis.podium.second },
-        { t:'🥉 Terceris', p: analysis.podium.third }, { t:'💀 DON PELMAZO', p: analysis.podium.last }
-      ].map(x => '<div class="dash-podium-row"><span>'+x.t+'</span><strong style="color:'+dashExecPlayerColor(x.p.id)+'">'+x.p.name+'</strong><span class="pbar"><i style="width:'+x.p.pct.toFixed(0)+'%;background:'+dashExecPlayerColor(x.p.id)+'"></i></span><span class="pct">'+x.p.pct.toFixed(1)+'%</span></div>').join('') + '</div>' : '';
-      const analisisPanel = '<div class="dash-panel active" data-dash-panel="analisis">' + kpis
-        + '<div class="dash-grid2"><div class="dash-card"><h4>🧠 Análisis de la jornada</h4><p style="font-size:.75rem;color:var(--muted);margin:-.3rem 0 .55rem;">Cómo leerlo: “acertar el marcador exacto” = 2 pts. “Sin puntos” = falló el resultado o no pronosticó (NP).</p><ul>' + analysis.lines.map((l,i) => '<li data-ico="'+['📌','📉','⚽','🎯','🧩'][i % 5]+'">'+l+'</li>').join('') + '</ul></div>' + podium + '</div></div>';
-      const bars = ranking.map(r => '<div class="col"><b>'+r.pts+'</b><i style="height:'+Math.max(6, r.pts / maxPts * 110)+'px;background:'+dashExecPlayerColor(r.id)+'"></i><span>'+r.name+'</span></div>').join('');
-      const stacks = ranking.map(r => { const tot = Math.max(1, r.exact + r.resultOnly + r.zero + r.np);
-        const seg = (n, c) => n ? '<i style="width:'+(n/tot*100)+'%;background:'+c+'" title="'+n+'"></i>' : '';
-        return '<div class="dash-stack-row"><strong style="color:'+dashExecPlayerColor(r.id)+'">'+r.name+'</strong><div class="dash-stack">'+seg(r.exact,'#00e676')+seg(r.resultOnly,'#ffd54f')+seg(r.zero,'#ef5350')+seg(r.np,'#607d8b')+'</div><span>'+r.played+' PJ</span></div>'; }).join('');
-      const graficasPanel = '<div class="dash-panel" data-dash-panel="graficas"><div class="dash-grid2">'
-        + '<div class="dash-card"><h4>📊 Puntos · ' + (scope === 'acc' ? 'Acumulado' : 'Jornada') + '</h4><div class="dash-chart">' + bars + '</div></div>'
-        + '<div class="dash-card"><h4>🧩 Composición · Exactos / Resultado / Fallos / NP</h4><div style="font-size:.72rem;color:var(--muted);margin-bottom:.3rem;">🟢 Exactos &nbsp; 🟡 Solo resultado &nbsp; 🔴 Fallos &nbsp; ⚪ NP</div>' + stacks + '</div></div></div>';
-      const clasifRows = ranking.map((r,i) => { const pct = r.played ? (r.pts / (r.played * 2) * 100) : 0;
-        return '<tr><td><span class="dash-dot" style="background:'+['#ffd54f','#cfd8dc','#ff9800','#607d8b'][Math.min(i,3)]+'">'+(i+1)+'</span></td><td><strong style="color:'+dashExecPlayerColor(r.id)+'">'+r.name+'</strong></td><td><strong>'+r.pts+'</strong></td><td>'+r.exact+'</td><td>'+r.resultOnly+'</td><td>'+r.played+'</td><td><div style="height:6px;background:#1e3a5f;border-radius:99px;overflow:hidden;"><i style="display:block;height:100%;width:'+pct.toFixed(0)+'%;background:'+dashExecPlayerColor(r.id)+'"></i></div></td><td>'+pct.toFixed(1)+'%</td></tr>'; }).join('');
-      const clasifPanel = '<div class="dash-panel" data-dash-panel="clasificacion"><div class="dash-card"><h4>🏆 Clasificación · ' + (scope === 'acc' ? 'Acumulado' : 'Jornada') + '</h4><table class="dash-table"><thead><tr><th>#</th><th>Jugador</th><th>PTS</th><th>Exactos</th><th>Resultado</th><th>PJ</th><th style="width:120px;">Aciertos</th><th>%</th></tr></thead><tbody>' + clasifRows + '</tbody></table></div></div>';
-      const matrixRows = rows.map((row, idx) => '<tr><td style="color:var(--muted);">'+(idx+1)+'</td><td><strong>'+row.local+'</strong> '+row.realH+'-'+row.realA+' <strong>'+row.visitante+'</strong></td>' + row.playerLines.map(pl => { const cls = pl.np ? 'np' : (pl.exact ? 'exact' : (pl.pts === 1 ? 'one' : 'zero')); return '<td><div class="dash-cell '+cls+'">'+pl.predText+' · '+pl.pts+'</div></td>'; }).join('') + '</tr>').join('');
-      const tablaPanel = '<div class="dash-panel" data-dash-panel="tabla"><div class="dash-card"><h4>🗂️ Tabla completa · Resultado vs pronóstico</h4><div class="dash-matrix"><table class="dash-table"><thead><tr><th>#</th><th>Partido · Real</th>' + PLAYERS.map(p => '<th style="color:'+dashExecPlayerColor(p)+'">'+PLAYER_NAMES[p]+'</th>').join('') + '</tr></thead><tbody>' + matrixRows + '</tbody></table></div></div></div>';
-      body.innerHTML = analisisPanel + graficasPanel + clasifPanel + tablaPanel;
+      try {
+        if (typeof pdfCollectMatchRows !== 'function') throw new Error('pdfCollectMatchRows no disponible');
+        const scopeEl = document.getElementById('resumenClScope');
+        const scope = scopeEl ? scopeEl.value : 'acc';
+        const sub = document.getElementById('dashExecSubtitle');
+        const matches = scope === 'acc' ? MATCHES.slice() : MATCHES.filter(m => m.jornada === parseInt(scope, 10));
+        if (sub) sub.textContent = scope === 'acc' ? 'Acumulado · toda la fase de liga' : ('Jornada ' + scope + ' · ' + (typeof JORNADA_DATES_PDF !== 'undefined' ? (JORNADA_DATES_PDF[parseInt(scope,10)] || '') : ''));
+        const rows = pdfCollectMatchRows(matches, data.results || {}, data.predictions || {});
+        if (!rows.length){
+          // Los datos todavía pueden estar llegando de la nube: reintentar unas veces antes de rendirse.
+          if (retry < 6) { setTimeout(function(){ renderResumenDashboard(retry + 1); }, 800); return; }
+          body.innerHTML = '<p class="dash-empty">Aún no hay partidos con resultado real en este alcance. Cambia el alcance arriba o espera a que terminen partidos.</p>'; return;
+        }
+        const ranking = pdfRankingFromRows(rows);
+        const allRows = pdfCollectMatchRows(MATCHES, data.results || {}, data.predictions || {});
+        const warRanking = pdfRankingFromRows(allRows);
+        const analysis = pdfBuildAnalysis(rows, ranking, warRanking);
+        const maxPts = Math.max(1, ...ranking.map(r => Math.max(0, r.pts)));
+        const leader = ranking[0], last = ranking[ranking.length - 1];
+        const mostExact = ranking.slice().sort((a,b)=>b.exact-a.exact||b.pts-a.pts)[0];
+        const mostNp = ranking.slice().sort((a,b)=>b.np-a.np||a.pts-b.pts)[0];
+        const kpi = (label, name, val, pct, color) => '<div class="dash-kpi"><small>'+label+'</small><b style="color:'+color+'">'+name+'</b><span>'+val+'</span><div class="bar"><i style="width:'+pct+'%;background:'+color+'"></i></div></div>';
+        const kpis = '<div class="dash-kpis">'
+          + kpi('👑 Líder', leader.name, leader.pts + ' pts', Math.round(leader.pts / maxPts * 100), dashExecPlayerColor(leader.id))
+          + kpi('🎯 Más exactos', mostExact.name, mostExact.exact + ' marcadores', Math.round((mostExact.exact / Math.max(1, rows.length)) * 100), '#42a5f5')
+          + kpi('⚠️ Más NP', (mostNp && mostNp.np > 0) ? mostNp.name : 'Ninguno', (mostNp ? mostNp.np : 0) + ' NP', Math.round(((mostNp ? mostNp.np : 0) / Math.max(1, rows.length)) * 100), '#ef5350')
+          + kpi('🐢 Último', last.name, last.pts + ' pts', Math.round(Math.max(0, last.pts) / maxPts * 100), dashExecPlayerColor(last.id))
+          + '</div>';
+        const podium = analysis.podium ? '<div class="dash-card"><h4>🏆 Podio general (STATS)</h4>' + [
+          { t:'👑 Don Efecty', p: analysis.podium.first }, { t:'🥈 Segundón', p: analysis.podium.second },
+          { t:'🥉 Terceris', p: analysis.podium.third }, { t:'💀 DON PELMAZO', p: analysis.podium.last }
+        ].map(x => '<div class="dash-podium-row"><span>'+x.t+'</span><strong style="color:'+dashExecPlayerColor(x.p.id)+'">'+x.p.name+'</strong><span class="pbar"><i style="width:'+x.p.pct.toFixed(0)+'%;background:'+dashExecPlayerColor(x.p.id)+'"></i></span><span class="pct">'+x.p.pct.toFixed(1)+'%</span></div>').join('') + '</div>' : '';
+        const analisisPanel = '<div class="dash-panel active" data-dash-panel="analisis">' + kpis
+          + '<div class="dash-grid2"><div class="dash-card"><h4>🧠 Análisis de la jornada</h4><p style="font-size:.75rem;color:var(--muted);margin:-.3rem 0 .55rem;">Cómo leerlo: “acertar el marcador exacto” = 2 pts. “Sin puntos” = falló el resultado o no pronosticó (NP).</p><ul>' + analysis.lines.map((l,i) => '<li data-ico="'+['📌','📉','⚽','🎯','🧩'][i % 5]+'">'+l+'</li>').join('') + '</ul></div>' + podium + '</div></div>';
+        const bars = ranking.map(r => '<div class="col"><b>'+r.pts+'</b><i style="height:'+Math.max(6, r.pts / maxPts * 110)+'px;background:'+dashExecPlayerColor(r.id)+'"></i><span>'+r.name+'</span></div>').join('');
+        const stacks = ranking.map(r => { const tot = Math.max(1, r.exact + r.resultOnly + r.zero + r.np);
+          const seg = (n, c) => n ? '<i style="width:'+(n/tot*100)+'%;background:'+c+'" title="'+n+'"></i>' : '';
+          return '<div class="dash-stack-row"><strong style="color:'+dashExecPlayerColor(r.id)+'">'+r.name+'</strong><div class="dash-stack">'+seg(r.exact,'#00e676')+seg(r.resultOnly,'#ffd54f')+seg(r.zero,'#ef5350')+seg(r.np,'#607d8b')+'</div><span>'+r.played+' PJ</span></div>'; }).join('');
+        const graficasPanel = '<div class="dash-panel" data-dash-panel="graficas"><div class="dash-grid2">'
+          + '<div class="dash-card"><h4>📊 Puntos · ' + (scope === 'acc' ? 'Acumulado' : 'Jornada') + '</h4><div class="dash-chart">' + bars + '</div></div>'
+          + '<div class="dash-card"><h4>🧩 Composición · Exactos / Resultado / Fallos / NP</h4><div style="font-size:.72rem;color:var(--muted);margin-bottom:.3rem;">🟢 Exactos &nbsp; 🟡 Solo resultado &nbsp; 🔴 Fallos &nbsp; ⚪ NP</div>' + stacks + '</div></div></div>';
+        const clasifRows = ranking.map((r,i) => { const pct = r.played ? (r.pts / (r.played * 2) * 100) : 0;
+          return '<tr><td><span class="dash-dot" style="background:'+['#ffd54f','#cfd8dc','#ff9800','#607d8b'][Math.min(i,3)]+'">'+(i+1)+'</span></td><td><strong style="color:'+dashExecPlayerColor(r.id)+'">'+r.name+'</strong></td><td><strong>'+r.pts+'</strong></td><td>'+r.exact+'</td><td>'+r.resultOnly+'</td><td>'+r.played+'</td><td><div style="height:6px;background:#1e3a5f;border-radius:99px;overflow:hidden;"><i style="display:block;height:100%;width:'+pct.toFixed(0)+'%;background:'+dashExecPlayerColor(r.id)+'"></i></div></td><td>'+pct.toFixed(1)+'%</td></tr>'; }).join('');
+        const clasifPanel = '<div class="dash-panel" data-dash-panel="clasificacion"><div class="dash-card"><h4>🏆 Clasificación · ' + (scope === 'acc' ? 'Acumulado' : 'Jornada') + '</h4><table class="dash-table"><thead><tr><th>#</th><th>Jugador</th><th>PTS</th><th>Exactos</th><th>Resultado</th><th>PJ</th><th style="width:120px;">Aciertos</th><th>%</th></tr></thead><tbody>' + clasifRows + '</tbody></table></div></div>';
+        const matrixRows = rows.map((row, idx) => '<tr><td style="color:var(--muted);">'+(idx+1)+'</td><td><strong>'+row.local+'</strong> '+row.realH+'-'+row.realA+' <strong>'+row.visitante+'</strong></td>' + row.playerLines.map(pl => { const cls = pl.np ? 'np' : (pl.exact ? 'exact' : (pl.pts === 1 ? 'one' : 'zero')); return '<td><div class="dash-cell '+cls+'">'+pl.predText+' · '+pl.pts+'</div></td>'; }).join('') + '</tr>').join('');
+        const tablaPanel = '<div class="dash-panel" data-dash-panel="tabla"><div class="dash-card"><h4>🗂️ Tabla completa · Resultado vs pronóstico</h4><div class="dash-matrix"><table class="dash-table"><thead><tr><th>#</th><th>Partido · Real</th>' + PLAYERS.map(p => '<th style="color:'+dashExecPlayerColor(p)+'">'+PLAYER_NAMES[p]+'</th>').join('') + '</tr></thead><tbody>' + matrixRows + '</tbody></table></div></div></div>';
+        body.innerHTML = analisisPanel + graficasPanel + clasifPanel + tablaPanel;
+      } catch (e) {
+        console.error('renderResumenDashboard', e);
+        body.innerHTML = '<p class="dash-empty">No se pudo dibujar el resumen: ' + (e && e.message ? e.message : e) + '</p>';
+      }
     }
     function downloadResumenDashboardPdf() {
       const doc = pdfNewDoc();
@@ -11696,7 +11706,8 @@ function onLibPredChange(e) {
       document.querySelectorAll('#dashExecTabs button').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('[data-dash-panel]').forEach(p => p.classList.toggle('active', p.dataset.dashPanel === btn.dataset.dashTab));
     });
-    document.getElementById('resumenClScope')?.addEventListener('change', renderResumenDashboard);
+    document.getElementById('resumenClScope')?.addEventListener('change', function(){ renderResumenDashboard(0); });
+    setTimeout(function(){ if (typeof renderResumenDashboard === 'function') renderResumenDashboard(0); }, 2500);
     function showFutbolSub(sub) {
       sub = sub || 'champions';
       document.querySelectorAll('#futbolSubnav button').forEach(b => {
@@ -11776,7 +11787,7 @@ function onLibPredChange(e) {
       renderLeaderboard();
       renderStats();
       renderPersonalBar();
-      if (typeof renderResumenDashboard === 'function') renderResumenDashboard();
+      if (typeof renderResumenDashboard === 'function') renderResumenDashboard(0);
       updateSyncStatus('saving');
 
       // 2) Luego intenta la nube (con timeout); si falla, ya se ve la app
@@ -11811,6 +11822,7 @@ function onLibPredChange(e) {
         renderLeaderboard();
         renderStats();
         renderPersonalBar();
+        if (typeof renderResumenDashboard === 'function') renderResumenDashboard(0);
         try {
           if (typeof renderFifaPanel === 'function') renderFifaPanel();
           if (typeof renderLibertadoresPanel === 'function') renderLibertadoresPanel();
