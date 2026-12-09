@@ -4811,7 +4811,7 @@
       <div class="resumenes-wrap">
         <div class="rules">
           <strong>Resúmenes descargables (PDF)</strong> —
-          Elige el torneo y genera un PDF con marcadores reales, pronósticos de cada uno y cómo va la guerra.
+          Genera el PDF del dashboard con marcadores reales, pronósticos de cada uno y cómo va la guerra.
         </div>
 
         <section class="dash-exec" id="dashExec">
@@ -4844,25 +4844,9 @@
               <option value="7">Jornada 7 · 19-20 ene 2027</option>
               <option value="8">Jornada 8 · 27 ene 2027</option>
             </select>
-            <button type="button" class="primary" onclick="downloadResumenChampionsPdf()">⬇ Descargar PDF</button>
+            <button type="button" class="primary" onclick="downloadResumenDashboardPdf()">⬇ Descargar dashboard (PDF) · Principal</button>
           </div>
           <p class="resumen-hint">Si eliges una jornada sin resultados reales aún, el PDF avisará y saldrá casi vacío de partidos.</p>
-        </div>
-
-        <div class="resumen-card">
-          <h3>🌍 Fecha FIFA</h3>
-          <p class="resumen-desc">Resumen acumulativo de todos los partidos de Fecha FIFA / amistosos cargados.</p>
-          <div class="resumen-controls">
-            <button type="button" class="primary" onclick="downloadResumenFifaPdf()">⬇ Descargar PDF</button>
-          </div>
-        </div>
-
-        <div class="resumen-card">
-          <h3>🏆 Libertadores y Suramericana</h3>
-          <p class="resumen-desc">Partidos con resultado, pronósticos y mini ranking combinado de ambas copas.</p>
-          <div class="resumen-controls">
-            <button type="button" class="primary" onclick="downloadResumenLibPdf()">⬇ Descargar PDF</button>
-          </div>
         </div>
       </div>
     </div>
@@ -10826,54 +10810,25 @@ function onLibPredChange(e) {
       let totalExact = 0, totalNp = 0, totalZero = 0;
       ranking.forEach(r => { totalExact += r.exact || 0; totalNp += r.np || 0; totalZero += r.zero || 0; });
 
-      // Partidos con más exactos / más fallos. Se guarda QUIÉN acertó y quién se quedó sin puntos, para explicarlo con nombres.
+      // Solo el/los partido(s) más acertado(s), y solo si 3 o 4 de 4 lo clavaron.
+      // Nada de lista de "partidos más difíciles": no aportaba y saturaba el análisis.
       const totalPlayers = PLAYERS.length;
-      let bestScore = -1, worstScore = -1;
+      let bestScore = -1;
       const scored = matchRows.map(row => {
-        const exactNames = [], failNames = [];
-        row.playerLines.forEach(pl => {
-          if (pl.exact) exactNames.push(pl.name);
-          if (pl.np || pl.zero) failNames.push(pl.name);
-        });
-        const ex = exactNames.length, fails = failNames.length;
+        const exactNames = [];
+        row.playerLines.forEach(pl => { if (pl.exact) exactNames.push(pl.name); });
+        const ex = exactNames.length;
         if (ex > bestScore) bestScore = ex;
-        if (fails > worstScore) worstScore = fails;
-        return { row, ex, fails, exactNames, failNames };
+        return { row, ex, exactNames };
       });
-      const bestMatches = bestScore > 0 ? scored.filter(s => s.ex === bestScore) : [];
-      const worstMatches = worstScore > 0 ? scored.filter(s => s.fails === worstScore) : [];
-
-      const bestExactPlayer = ranking.slice().sort((a, b) => b.exact - a.exact || b.pts - a.pts)[0];
-      const mostNp = ranking.slice().sort((a, b) => b.np - a.np || a.pts - b.pts)[0];
-      const lines = [];
-      if (leader) {
-        lines.push('Líder de la jornada: ' + leader.name + ' con ' + leader.pts + ' pts' +
-          (gap > 0 ? (' (+' + gap + ' sobre el 2º).') : '.'));
-      }
-      if (last && leader && last.id !== leader.id) {
-        lines.push('Cierra la tabla ' + last.name + ' (' + last.pts + ' pts).');
-      }
-      lines.push('En ' + nMatches + ' partido' + (nMatches === 1 ? '' : 's') + ' hubo ' +
-        totalExact + ' marcador' + (totalExact === 1 ? '' : 'es') + ' exacto' + (totalExact === 1 ? '' : 's') +
-        (totalNp ? (', ' + totalNp + ' NP') : '') +
-        (totalZero ? (' y ' + totalZero + ' fallo' + (totalZero === 1 ? '' : 's') + ' total' + (totalZero === 1 ? '' : 'es')) : '') + '.');
+      const bestMatches = bestScore >= 3 ? scored.filter(s => s.ex === bestScore) : [];
       if (bestMatches.length) {
         bestMatches.forEach(s => {
           const who = s.exactNames.join(' y ');
-          let line = '✅ Partido donde más se clavó el marcador: ' + pdfFmtMatchShort(s.row) +
+          let line = '✅ Partido' + (bestMatches.length > 1 ? 's' : '') + ' más acertado' + (bestMatches.length > 1 ? 's' : '') + ': ' + pdfFmtMatchShort(s.row) +
             ' — ' + s.ex + ' de ' + totalPlayers + ' acertaron el marcador exacto' + (who ? (' (' + who + ')') : '') + '.';
-          if (bestScore === 1) line += ' Ojo: fue lo máximo de la jornada, pero solo 1 de ' + totalPlayers + ' lo clavó, así que tampoco fue un partido fácil.';
-          else if (bestScore === totalPlayers) line += ' ¡Todos lo clavaron!';
-          lines.push(line);
-        });
-      }
-      if (worstMatches.length) {
-        worstMatches.forEach(s => {
-          const who = s.failNames.join(', ');
-          let line = '❌ Partido más difícil: ' + pdfFmtMatchShort(s.row) +
-            ' — ' + s.fails + ' de ' + totalPlayers + ' se quedaron sin puntos' + (who ? (' (' + who + ')') : '') + '.';
-          if (worstScore === totalPlayers) line += ' Nadie acertó ni siquiera el resultado (quién ganaba o si empataban).';
-          else line += ' Es decir, fallaron el resultado o no pronosticaron (NP).';
+          if (bestScore === totalPlayers) line += ' ¡Todos lo clavaron!';
+          else line += ' ¡Casi todos lo clavaron!';
           lines.push(line);
         });
       }
