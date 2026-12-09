@@ -10822,9 +10822,24 @@ function onLibPredChange(e) {
         return { row, ex, exactNames };
       });
       const bestMatches = bestScore >= 3 ? scored.filter(s => s.ex === bestScore) : [];
+
+      const bestExactPlayer = ranking.slice().sort((a, b) => b.exact - a.exact || b.pts - a.pts)[0];
+      const mostNp = ranking.slice().sort((a, b) => b.np - a.np || a.pts - b.pts)[0];
+      const lines = [];
+      if (leader) {
+        lines.push('Líder de la jornada: ' + leader.name + ' con ' + leader.pts + ' pts' +
+          (gap > 0 ? (' (+' + gap + ' sobre el 2º).') : '.'));
+      }
+      if (last && leader && last.id !== leader.id) {
+        lines.push('Cierra la tabla ' + last.name + ' (' + last.pts + ' pts).');
+      }
+      lines.push('En ' + nMatches + ' partido' + (nMatches === 1 ? '' : 's') + ' hubo ' +
+        totalExact + ' marcador' + (totalExact === 1 ? '' : 'es') + ' exacto' + (totalExact === 1 ? '' : 's') +
+        (totalNp ? (', ' + totalNp + ' NP') : '') +
+        (totalZero ? (' y ' + totalZero + ' fallo' + (totalZero === 1 ? '' : 's') + ' total' + (totalZero === 1 ? '' : 'es')) : '') + '.');
       if (bestMatches.length) {
         bestMatches.forEach(s => {
-          const who = s.exactNames.join(' y ');
+          const who = s.exactNames.length > 1 ? s.exactNames.slice(0, -1).join(', ') + ' y ' + s.exactNames[s.exactNames.length - 1] : s.exactNames.join('');
           let line = '✅ Partido' + (bestMatches.length > 1 ? 's' : '') + ' más acertado' + (bestMatches.length > 1 ? 's' : '') + ': ' + pdfFmtMatchShort(s.row) +
             ' — ' + s.ex + ' de ' + totalPlayers + ' acertaron el marcador exacto' + (who ? (' (' + who + ')') : '') + '.';
           if (bestScore === totalPlayers) line += ' ¡Todos lo clavaron!';
@@ -11488,7 +11503,6 @@ function onLibPredChange(e) {
         if (sub) sub.textContent = scope === 'acc' ? 'Acumulado · toda la fase de liga' : ('Jornada ' + scope + ' · ' + (typeof JORNADA_DATES_PDF !== 'undefined' ? (JORNADA_DATES_PDF[parseInt(scope,10)] || '') : ''));
         const rows = pdfCollectMatchRows(matches, data.results || {}, data.predictions || {});
         if (!rows.length){
-          // Los datos todavía pueden estar llegando de la nube: reintentar unas veces antes de rendirse.
           if (retry < 6) { setTimeout(function(){ renderResumenDashboard(retry + 1); }, 800); return; }
           body.innerHTML = '<p class="dash-empty">Aún no hay partidos con resultado real en este alcance. Cambia el alcance arriba o espera a que terminen partidos.</p>'; return;
         }
