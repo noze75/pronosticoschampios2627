@@ -4811,7 +4811,7 @@
       <div class="resumenes-wrap">
         <div class="rules">
           <strong>Resúmenes descargables (PDF)</strong> —
-          Genera el PDF del dashboard con marcadores reales, pronósticos de cada uno y cómo va la guerra.
+          Elige el torneo y genera un PDF con marcadores reales, pronósticos de cada uno y cómo va la guerra.
         </div>
 
         <section class="dash-exec" id="dashExec">
@@ -10809,9 +10809,6 @@ function onLibPredChange(e) {
       const gap = ranking.length > 1 ? (ranking[0].pts - ranking[1].pts) : 0;
       let totalExact = 0, totalNp = 0, totalZero = 0;
       ranking.forEach(r => { totalExact += r.exact || 0; totalNp += r.np || 0; totalZero += r.zero || 0; });
-
-      // Solo el/los partido(s) más acertado(s), y solo si 3 o 4 de 4 lo clavaron.
-      // Nada de lista de "partidos más difíciles": no aportaba y saturaba el análisis.
       const totalPlayers = PLAYERS.length;
       let bestScore = -1;
       const scored = matchRows.map(row => {
@@ -10822,7 +10819,6 @@ function onLibPredChange(e) {
         return { row, ex, exactNames };
       });
       const bestMatches = bestScore >= 3 ? scored.filter(s => s.ex === bestScore) : [];
-
       const bestExactPlayer = ranking.slice().sort((a, b) => b.exact - a.exact || b.pts - a.pts)[0];
       const mostNp = ranking.slice().sort((a, b) => b.np - a.np || a.pts - b.pts)[0];
       const lines = [];
@@ -10847,28 +10843,21 @@ function onLibPredChange(e) {
           lines.push(line);
         });
       }
-
-      // Podio estilo STATS (acumulado global)
       const gr = (globalRanking && globalRanking.length) ? globalRanking : ranking;
-      const withPct = gr.map(r => ({
-        ...r,
-        pct: r.played > 0 ? (r.pts / (r.played * 2) * 100) : 0
-      }));
-      const podium = withPct.length >= 4 ? {
-        first: withPct[0],
-        second: withPct[1],
-        third: withPct[2],
-        last: withPct[withPct.length - 1]
-      } : null;
-
+      const withPct = gr.map(r => ({ ...r, pct: r.played > 0 ? (r.pts / (r.played * 2) * 100) : 0 }));
+      const podium = withPct.length >= 4 ? { first: withPct[0], second: withPct[1], third: withPct[2], last: withPct[withPct.length - 1] } : null;
+      const tieMax = (key) => { const m = Math.max(0, ...ranking.map(r => r[key] || 0)); return { names: ranking.filter(r => (r[key] || 0) === m).map(r => r.name), val: m }; };
+      const tieMinPts = (() => { const m = Math.min(...ranking.map(r => r.pts || 0)); return { names: ranking.filter(r => (r.pts || 0) === m).map(r => r.name), val: m }; })();
+      const topPts = tieMax('pts'), topExact = tieMax('exact'), topNp = tieMax('np');
+      const joinNames = (names) => names.length > 1 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] : names.join('');
       return {
         lines,
         podium,
         highlights: [
-          { label: 'Más puntos', value: leader ? (leader.name + ' · ' + leader.pts + ' pts') : '—', color: [0, 200, 100] },
-          { label: 'Más exactos', value: bestExactPlayer ? (bestExactPlayer.name + ' · ' + bestExactPlayer.exact) : '—', color: [66, 165, 245] },
-          { label: 'Más NP', value: (mostNp && mostNp.np > 0) ? (mostNp.name + ' · ' + mostNp.np) : 'Ninguno', color: [239, 83, 80] },
-          { label: 'Último', value: last ? (last.name + ' · ' + last.pts + ' pts') : '—', color: [255, 167, 38] }
+          { label: 'Más puntos', value: leader ? (joinNames(topPts.names) + ' · ' + topPts.val + ' pts') : '—', color: [0, 200, 100] },
+          { label: 'Más exactos', value: bestExactPlayer ? (joinNames(topExact.names) + ' · ' + topExact.val + (topExact.val === 1 ? ' exacto' : ' exactos')) : '—', color: [66, 165, 245] },
+          { label: 'Más NP', value: (mostNp && mostNp.np > 0) ? (joinNames(topNp.names) + ' · ' + topNp.val + ' NP') : 'Ninguno', color: [239, 83, 80] },
+          { label: 'Último', value: last ? (joinNames(tieMinPts.names) + ' · ' + tieMinPts.val + ' pts') : '—', color: [255, 167, 38] }
         ]
       };
     }
@@ -11120,7 +11109,8 @@ function onLibPredChange(e) {
       return 16;
     }
     function pdfSectionTitle(doc, y, text) {
-      y = pdfEnsureSpace(doc, y, 12);
+      // Reserva título + cabecera + primeras filas: el título nunca queda solo al final de una página.
+      y = pdfEnsureSpace(doc, y, 55);
       doc.setFillColor(0, 230, 118);
       doc.roundedRect(14, y - 3.5, 2.2, 6, 0.8, 0.8, 'F');
       doc.setFont('helvetica', 'bold');
@@ -11514,12 +11504,15 @@ function onLibPredChange(e) {
         const leader = ranking[0], last = ranking[ranking.length - 1];
         const mostExact = ranking.slice().sort((a,b)=>b.exact-a.exact||b.pts-a.pts)[0];
         const mostNp = ranking.slice().sort((a,b)=>b.np-a.np||a.pts-b.pts)[0];
+        const dashTie = (key, min) => { const vals = ranking.map(r => r[key] || 0); const m = min ? Math.min(...vals) : Math.max(...vals); return { names: ranking.filter(r => (r[key] || 0) === m).map(r => r.name), val: m }; };
+        const dashJoin = (names) => names.length > 1 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] : names.join('');
+        const dashTopPts = dashTie('pts'), dashTopExact = dashTie('exact'), dashTopNp = dashTie('np'), dashLastPts = dashTie('pts', true);
         const kpi = (label, name, val, pct, color) => '<div class="dash-kpi"><small>'+label+'</small><b style="color:'+color+'">'+name+'</b><span>'+val+'</span><div class="bar"><i style="width:'+pct+'%;background:'+color+'"></i></div></div>';
         const kpis = '<div class="dash-kpis">'
-          + kpi('👑 Líder', leader.name, leader.pts + ' pts', Math.round(leader.pts / maxPts * 100), dashExecPlayerColor(leader.id))
-          + kpi('🎯 Más exactos', mostExact.name, mostExact.exact + ' marcadores', Math.round((mostExact.exact / Math.max(1, rows.length)) * 100), '#42a5f5')
-          + kpi('⚠️ Más NP', (mostNp && mostNp.np > 0) ? mostNp.name : 'Ninguno', (mostNp ? mostNp.np : 0) + ' NP', Math.round(((mostNp ? mostNp.np : 0) / Math.max(1, rows.length)) * 100), '#ef5350')
-          + kpi('🐢 Último', last.name, last.pts + ' pts', Math.round(Math.max(0, last.pts) / maxPts * 100), dashExecPlayerColor(last.id))
+          + kpi('👑 Líder' + (dashTopPts.names.length > 1 ? 'es' : ''), dashJoin(dashTopPts.names), dashTopPts.val + ' pts', Math.round(dashTopPts.val / maxPts * 100), dashExecPlayerColor(leader.id))
+          + kpi('🎯 Más exactos', dashJoin(dashTopExact.names), dashTopExact.val + (dashTopExact.val === 1 ? ' marcador exacto' : ' marcadores exactos'), Math.round((dashTopExact.val / Math.max(1, rows.length)) * 100), '#42a5f5')
+          + kpi('⚠️ Más NP', dashTopNp.val > 0 ? dashJoin(dashTopNp.names) : 'Ninguno', dashTopNp.val + ' NP', Math.round((dashTopNp.val / Math.max(1, rows.length)) * 100), '#ef5350')
+          + kpi('🐢 Último' + (dashLastPts.names.length > 1 ? 's' : ''), dashJoin(dashLastPts.names), dashLastPts.val + ' pts', Math.round(Math.max(0, dashLastPts.val) / maxPts * 100), dashExecPlayerColor(last.id))
           + '</div>';
         const podium = analysis.podium ? '<div class="dash-card"><h4>🏆 Podio general (STATS)</h4>' + [
           { t:'👑 Don Efecty', p: analysis.podium.first }, { t:'🥈 Segundón', p: analysis.podium.second },
@@ -11568,11 +11561,14 @@ function onLibPredChange(e) {
       const mostExact = ranking.slice().sort((a,b)=>b.exact-a.exact||b.pts-a.pts)[0];
       const mostNp = ranking.slice().sort((a,b)=>b.np-a.np||a.pts-b.pts)[0];
       y = pdfSectionTitle(doc, y, 'Vista general');
+      const pdfTie = (key, min) => { const vals = ranking.map(r => r[key] || 0); const m = min ? Math.min(...vals) : Math.max(...vals); return { names: ranking.filter(r => (r[key] || 0) === m).map(r => r.name), val: m }; };
+      const pdfJoin = (names) => names.length > 1 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] : names.join('');
+      const pdfTopPts = pdfTie('pts'), pdfTopExact = pdfTie('exact'), pdfTopNp = pdfTie('np'), pdfLastPts = pdfTie('pts', true);
       const cards = [
-        { label: 'LÍDER', name: leader.name, val: leader.pts + ' pts', rgb: dashHexToRgb(dashExecPlayerColor(leader.id)) },
-        { label: 'MÁS EXACTOS', name: mostExact.name, val: mostExact.exact + ' marcadores', rgb: [66,165,245] },
-        { label: 'MÁS NP', name: (mostNp && mostNp.np > 0) ? mostNp.name : 'Ninguno', val: (mostNp ? mostNp.np : 0) + ' NP', rgb: [239,83,80] },
-        { label: 'ÚLTIMO', name: last.name, val: last.pts + ' pts', rgb: dashHexToRgb(dashExecPlayerColor(last.id)) },
+        { label: pdfTopPts.names.length > 1 ? 'LÍDERES' : 'LÍDER', name: pdfJoin(pdfTopPts.names), val: pdfTopPts.val + ' pts', rgb: dashHexToRgb(dashExecPlayerColor(leader.id)) },
+        { label: 'MÁS EXACTOS', name: pdfJoin(pdfTopExact.names), val: pdfTopExact.val + (pdfTopExact.val === 1 ? ' marcador exacto' : ' marcadores exactos'), rgb: [66,165,245] },
+        { label: 'MÁS NP', name: pdfTopNp.val > 0 ? pdfJoin(pdfTopNp.names) : 'Ninguno', val: pdfTopNp.val + ' NP', rgb: [239,83,80] },
+        { label: pdfLastPts.names.length > 1 ? 'ÚLTIMOS' : 'ÚLTIMO', name: pdfJoin(pdfLastPts.names), val: pdfLastPts.val + ' pts', rgb: dashHexToRgb(dashExecPlayerColor(last.id)) },
       ];
       y = pdfEnsureSpace(doc, y, 26);
       const cw = 44, gap = 2, x0 = 14;
@@ -11583,7 +11579,7 @@ function onLibPredChange(e) {
         doc.setFillColor(c.rgb[0], c.rgb[1], c.rgb[2]); doc.rect(x, y, cw, 2.2, 'F');
         doc.setFont('helvetica','bold'); doc.setFontSize(6.5); doc.setTextColor(120,140,160);
         doc.text(c.label, x + 3, y + 6);
-        doc.setFontSize(10); doc.setTextColor(c.rgb[0], c.rgb[1], c.rgb[2]);
+        doc.setFontSize(c.name.length > 14 ? 8 : 10); doc.setTextColor(c.rgb[0], c.rgb[1], c.rgb[2]);
         doc.text(c.name, x + 3, y + 12);
         doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(40,50,60);
         doc.text(c.val, x + 3, y + 17);
