@@ -4292,6 +4292,31 @@
       font-size: 0.75rem;
       color: var(--muted);
     }
+    .dash-exec { background: linear-gradient(135deg,#071224 0%,#0a1f3a 55%,#06281c 100%); border:1px solid rgba(0,230,118,.28); border-radius:20px; padding:1.1rem 1.15rem 1.15rem; margin-bottom:1rem; box-shadow:0 18px 50px rgba(0,0,0,.45); overflow:hidden; position:relative; }
+    .dash-exec::before { content:''; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,#00e676,#ffd54f,#42a5f5); }
+    .dash-head { display:flex; flex-wrap:wrap; gap:.7rem; align-items:flex-end; justify-content:space-between; margin-bottom:.9rem; }
+    .dash-head h2 { font-size:1.25rem; line-height:1.1; letter-spacing:-.02em; } .dash-head h2 span { color:var(--accent); }
+    .dash-head p { color:var(--muted); font-size:.82rem; }
+    .dash-live { background:rgba(0,230,118,.14); color:#69f0ae; border:1px solid rgba(0,230,118,.35); padding:.25rem .6rem; border-radius:999px; font-size:.72rem; font-weight:800; white-space:nowrap; }
+    .dash-tabs { display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:1rem; }
+    .dash-tabs button { background:#0d2137; border:1px solid var(--border); color:var(--muted); padding:.4rem .8rem; border-radius:999px; font-size:.8rem; font-weight:700; cursor:pointer; }
+    .dash-tabs button.active { background:var(--accent); color:#04150c; border-color:var(--accent); }
+    .dash-panel { display:none; } .dash-panel.active { display:block; }
+    .dash-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:.6rem; margin-bottom:.85rem; } @media(max-width:760px){ .dash-kpis{grid-template-columns:repeat(2,1fr);} }
+    .dash-kpi { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:.7rem .8rem; }
+    .dash-kpi small { color:var(--muted); font-size:.66rem; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+    .dash-kpi b { display:block; font-size:1.05rem; margin:.15rem 0 .05rem; } .dash-kpi span { color:var(--muted); font-size:.76rem; }
+    .dash-kpi .bar { height:5px; background:#1e3a5f; border-radius:99px; margin-top:.5rem; overflow:hidden; } .dash-kpi .bar i { display:block; height:100%; border-radius:99px; }
+    .dash-grid2 { display:grid; grid-template-columns:1.25fr 1fr; gap:.65rem; margin-bottom:.85rem; } @media(max-width:760px){ .dash-grid2{grid-template-columns:1fr;} }
+    .dash-card { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:.85rem .9rem; }
+    .dash-card h4 { font-size:.86rem; margin-bottom:.55rem; } .dash-card ul { list-style:none; display:grid; gap:.45rem; } .dash-card li { font-size:.83rem; color:#dbe7f5; padding-left:1.3rem; position:relative; } .dash-card li::before { content:attr(data-ico); position:absolute; left:0; }
+    .dash-podium-row { display:flex; align-items:center; gap:.55rem; padding:.45rem .5rem; border-radius:10px; background:rgba(0,0,0,.22); margin-bottom:.4rem; font-size:.84rem; } .dash-podium-row .pct { margin-left:auto; font-weight:800; } .dash-podium-row .pbar { flex:1; height:6px; background:#1e3a5f; border-radius:99px; overflow:hidden; } .dash-podium-row .pbar i { display:block; height:100%; }
+    .dash-chart { display:flex; align-items:flex-end; gap:1rem; height:150px; padding:0 .4rem; border-bottom:1px solid rgba(255,255,255,.15); margin:.6rem 0 .4rem; } .dash-chart .col { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:.35rem; height:100%; } .dash-chart .col i { width:100%; max-width:44px; border-radius:8px 8px 0 0; display:block; } .dash-chart .col b { font-size:.85rem; } .dash-chart .col span { font-size:.72rem; color:var(--muted); }
+    .dash-stack-row { display:grid; grid-template-columns:86px 1fr 32px; gap:.5rem; align-items:center; margin:.45rem 0; font-size:.78rem; } .dash-stack { display:flex; height:18px; border-radius:99px; overflow:hidden; background:#1e3a5f; } .dash-stack i { display:block; height:100%; }
+    .dash-table { width:100%; border-collapse:collapse; font-size:.82rem; } .dash-table th { text-align:left; color:var(--muted); font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; padding:.5rem .45rem; border-bottom:1px solid rgba(255,255,255,.12); } .dash-table td { padding:.5rem .45rem; border-bottom:1px solid rgba(255,255,255,.06); } .dash-dot { width:26px; height:26px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:.72rem; color:#04150c; }
+    .dash-matrix { overflow-x:auto; } .dash-matrix table { min-width:640px; }
+    .dash-cell { text-align:center; font-weight:800; border-radius:8px; padding:.3rem .2rem; font-size:.78rem; } .dash-cell.exact { background:#00e676; color:#04150c; } .dash-cell.one { background:#ffd54f; color:#3a2a00; } .dash-cell.zero { background:#ef5350; color:#fff; } .dash-cell.np { background:#607d8b; color:#fff; }
+    .dash-empty { color:var(--muted); font-size:.85rem; padding:1rem; text-align:center; }
 
   </style>
 </head>
@@ -4788,6 +4813,20 @@
           <strong>Resúmenes descargables (PDF)</strong> —
           Elige el torneo y genera un PDF con marcadores reales, pronósticos de cada uno y cómo va la guerra.
         </div>
+
+        <section class="dash-exec" id="dashExec">
+          <div class="dash-head">
+            <div><h2>Resumen Ejecutivo <span>· Champions 26/27</span></h2><p id="dashExecSubtitle">Cargando…</p></div>
+            <span class="dash-live">● EN VIVO · DATOS REALES</span>
+          </div>
+          <div class="dash-tabs" id="dashExecTabs">
+            <button type="button" data-dash-tab="analisis" class="active">📊 Análisis</button>
+            <button type="button" data-dash-tab="graficas">📈 Gráficas</button>
+            <button type="button" data-dash-tab="clasificacion">🏆 Clasificación</button>
+            <button type="button" data-dash-tab="tabla">🗂️ Tabla completa</button>
+          </div>
+          <div id="dashExecBody"><p class="dash-empty">Cargando resumen…</p></div>
+        </section>
 
         <div class="resumen-card">
           <h3>⚽ Champions League</h3>
@@ -5535,6 +5574,7 @@ const TRIVIA_BANK = {"version":4,"currency":"pesos","ladder":[{"step":1,"prize":
       renderLeaderboard();
       renderStats();
       renderPersonalBar();
+      if (typeof renderResumenDashboard === 'function') renderResumenDashboard();
       if (document.getElementById('juegos')?.classList.contains('active')) renderTrivia();
       toast('Datos actualizados desde la nube');
     }
@@ -10786,20 +10826,22 @@ function onLibPredChange(e) {
       let totalExact = 0, totalNp = 0, totalZero = 0;
       ranking.forEach(r => { totalExact += r.exact || 0; totalNp += r.np || 0; totalZero += r.zero || 0; });
 
-      // Todos los partidos empatados en más exactos / más fallos
+      // Partidos con más exactos / más fallos. Se guarda QUIÉN acertó y quién se quedó sin puntos, para explicarlo con nombres.
+      const totalPlayers = PLAYERS.length;
       let bestScore = -1, worstScore = -1;
       const scored = matchRows.map(row => {
-        let ex = 0, fails = 0;
+        const exactNames = [], failNames = [];
         row.playerLines.forEach(pl => {
-          if (pl.exact) ex++;
-          if (pl.np || pl.zero) fails++;
+          if (pl.exact) exactNames.push(pl.name);
+          if (pl.np || pl.zero) failNames.push(pl.name);
         });
+        const ex = exactNames.length, fails = failNames.length;
         if (ex > bestScore) bestScore = ex;
         if (fails > worstScore) worstScore = fails;
-        return { row, ex, fails };
+        return { row, ex, fails, exactNames, failNames };
       });
-      const bestMatches = bestScore > 0 ? scored.filter(s => s.ex === bestScore).map(s => s.row) : [];
-      const worstMatches = worstScore > 0 ? scored.filter(s => s.fails === worstScore).map(s => s.row) : [];
+      const bestMatches = bestScore > 0 ? scored.filter(s => s.ex === bestScore) : [];
+      const worstMatches = worstScore > 0 ? scored.filter(s => s.fails === worstScore) : [];
 
       const bestExactPlayer = ranking.slice().sort((a, b) => b.exact - a.exact || b.pts - a.pts)[0];
       const mostNp = ranking.slice().sort((a, b) => b.np - a.np || a.pts - b.pts)[0];
@@ -10816,14 +10858,24 @@ function onLibPredChange(e) {
         (totalNp ? (', ' + totalNp + ' NP') : '') +
         (totalZero ? (' y ' + totalZero + ' fallo' + (totalZero === 1 ? '' : 's') + ' total' + (totalZero === 1 ? '' : 'es')) : '') + '.');
       if (bestMatches.length) {
-        const list = bestMatches.map(pdfFmtMatchShort).join(' · ');
-        lines.push('Más clavado' + (bestMatches.length > 1 ? 's' : '') +
-          ' (' + bestScore + ' exacto' + (bestScore === 1 ? '' : 's') + '): ' + list + '.');
+        bestMatches.forEach(s => {
+          const who = s.exactNames.join(' y ');
+          let line = '✅ Partido donde más se clavó el marcador: ' + pdfFmtMatchShort(s.row) +
+            ' — ' + s.ex + ' de ' + totalPlayers + ' acertaron el marcador exacto' + (who ? (' (' + who + ')') : '') + '.';
+          if (bestScore === 1) line += ' Ojo: fue lo máximo de la jornada, pero solo 1 de ' + totalPlayers + ' lo clavó, así que tampoco fue un partido fácil.';
+          else if (bestScore === totalPlayers) line += ' ¡Todos lo clavaron!';
+          lines.push(line);
+        });
       }
       if (worstMatches.length) {
-        const list = worstMatches.map(pdfFmtMatchShort).join(' · ');
-        lines.push('Más difícil' + (worstMatches.length > 1 ? 'es' : '') +
-          ' (' + worstScore + ' sin puntos): ' + list + '.');
+        worstMatches.forEach(s => {
+          const who = s.failNames.join(', ');
+          let line = '❌ Partido más difícil: ' + pdfFmtMatchShort(s.row) +
+            ' — ' + s.fails + ' de ' + totalPlayers + ' se quedaron sin puntos' + (who ? (' (' + who + ')') : '') + '.';
+          if (worstScore === totalPlayers) line += ' Nadie acertó ni siquiera el resultado (quién ganaba o si empataban).';
+          else line += ' Es decir, fallaron el resultado o no pronosticaron (NP).';
+          lines.push(line);
+        });
       }
 
       // Podio estilo STATS (acumulado global)
@@ -11467,6 +11519,52 @@ function onLibPredChange(e) {
       toast('PDF descargado');
     }
 
+    function dashExecPlayerColor(id){ return { baez:'#ff9800', juan:'#ce93d8', marrugo:'#4dd0e1', mauricio:'#f48fb1' }[id] || '#00e676'; }
+    function renderResumenDashboard(){
+      const body = document.getElementById('dashExecBody'); if (!body) return;
+      if (typeof pdfCollectMatchRows !== 'function') return;
+      const scopeEl = document.getElementById('resumenClScope');
+      const scope = scopeEl ? scopeEl.value : 'acc';
+      const sub = document.getElementById('dashExecSubtitle');
+      const matches = scope === 'acc' ? MATCHES.slice() : MATCHES.filter(m => m.jornada === parseInt(scope, 10));
+      if (sub) sub.textContent = scope === 'acc' ? 'Acumulado · toda la fase de liga' : ('Jornada ' + scope + ' · ' + (typeof JORNADA_DATES_PDF !== 'undefined' ? (JORNADA_DATES_PDF[parseInt(scope,10)] || '') : ''));
+      const rows = pdfCollectMatchRows(matches, data.results || {}, data.predictions || {});
+      if (!rows.length){ body.innerHTML = '<p class="dash-empty">Aún no hay partidos con resultado real en este alcance. Cambia el alcance arriba o espera a que terminen partidos.</p>'; return; }
+      const ranking = pdfRankingFromRows(rows);
+      const allRows = pdfCollectMatchRows(MATCHES, data.results || {}, data.predictions || {});
+      const warRanking = pdfRankingFromRows(allRows);
+      const analysis = pdfBuildAnalysis(rows, ranking, warRanking);
+      const maxPts = Math.max(1, ...ranking.map(r => Math.max(0, r.pts)));
+      const leader = ranking[0], last = ranking[ranking.length - 1];
+      const mostExact = ranking.slice().sort((a,b)=>b.exact-a.exact||b.pts-a.pts)[0];
+      const mostNp = ranking.slice().sort((a,b)=>b.np-a.np||a.pts-b.pts)[0];
+      const kpi = (label, name, val, pct, color) => '<div class="dash-kpi"><small>'+label+'</small><b style="color:'+color+'">'+name+'</b><span>'+val+'</span><div class="bar"><i style="width:'+pct+'%;background:'+color+'"></i></div></div>';
+      const kpis = '<div class="dash-kpis">'
+        + kpi('👑 Líder', leader.name, leader.pts + ' pts', Math.round(leader.pts / maxPts * 100), dashExecPlayerColor(leader.id))
+        + kpi('🎯 Más exactos', mostExact.name, mostExact.exact + ' marcadores', Math.round((mostExact.exact / Math.max(1, rows.length)) * 100), '#42a5f5')
+        + kpi('⚠️ Más NP', (mostNp && mostNp.np > 0) ? mostNp.name : 'Ninguno', (mostNp ? mostNp.np : 0) + ' NP', Math.round(((mostNp ? mostNp.np : 0) / Math.max(1, rows.length)) * 100), '#ef5350')
+        + kpi('🐢 Último', last.name, last.pts + ' pts', Math.round(Math.max(0, last.pts) / maxPts * 100), dashExecPlayerColor(last.id))
+        + '</div>';
+      const podium = analysis.podium ? '<div class="dash-card"><h4>🏆 Podio general (STATS)</h4>' + [
+        { t:'👑 Don Efecty', p: analysis.podium.first }, { t:'🥈 Segundón', p: analysis.podium.second },
+        { t:'🥉 Terceris', p: analysis.podium.third }, { t:'💀 DON PELMAZO', p: analysis.podium.last }
+      ].map(x => '<div class="dash-podium-row"><span>'+x.t+'</span><strong style="color:'+dashExecPlayerColor(x.p.id)+'">'+x.p.name+'</strong><span class="pbar"><i style="width:'+x.p.pct.toFixed(0)+'%;background:'+dashExecPlayerColor(x.p.id)+'"></i></span><span class="pct">'+x.p.pct.toFixed(1)+'%</span></div>').join('') + '</div>' : '';
+      const analisisPanel = '<div class="dash-panel active" data-dash-panel="analisis">' + kpis
+        + '<div class="dash-grid2"><div class="dash-card"><h4>🧠 Análisis de la jornada</h4><p style="font-size:.75rem;color:var(--muted);margin:-.3rem 0 .55rem;">Cómo leerlo: “acertar el marcador exacto” = 2 pts. “Sin puntos” = falló el resultado o no pronosticó (NP).</p><ul>' + analysis.lines.map((l,i) => '<li data-ico="'+['📌','📉','⚽','🎯','🧩'][i % 5]+'">'+l+'</li>').join('') + '</ul></div>' + podium + '</div></div>';
+      const bars = ranking.map(r => '<div class="col"><b>'+r.pts+'</b><i style="height:'+Math.max(6, r.pts / maxPts * 110)+'px;background:'+dashExecPlayerColor(r.id)+'"></i><span>'+r.name+'</span></div>').join('');
+      const stacks = ranking.map(r => { const tot = Math.max(1, r.exact + r.resultOnly + r.zero + r.np);
+        const seg = (n, c) => n ? '<i style="width:'+(n/tot*100)+'%;background:'+c+'" title="'+n+'"></i>' : '';
+        return '<div class="dash-stack-row"><strong style="color:'+dashExecPlayerColor(r.id)+'">'+r.name+'</strong><div class="dash-stack">'+seg(r.exact,'#00e676')+seg(r.resultOnly,'#ffd54f')+seg(r.zero,'#ef5350')+seg(r.np,'#607d8b')+'</div><span>'+r.played+' PJ</span></div>'; }).join('');
+      const graficasPanel = '<div class="dash-panel" data-dash-panel="graficas"><div class="dash-grid2">'
+        + '<div class="dash-card"><h4>📊 Puntos · ' + (scope === 'acc' ? 'Acumulado' : 'Jornada') + '</h4><div class="dash-chart">' + bars + '</div></div>'
+        + '<div class="dash-card"><h4>🧩 Composición · Exactos / Resultado / Fallos / NP</h4><div style="font-size:.72rem;color:var(--muted);margin-bottom:.3rem;">🟢 Exactos &nbsp; 🟡 Solo resultado &nbsp; 🔴 Fallos &nbsp; ⚪ NP</div>' + stacks + '</div></div></div>';
+      const clasifRows = ranking.map((r,i) => { const pct = r.played ? (r.pts / (r.played * 2) * 100) : 0;
+        return '<tr><td><span class="dash-dot" style="background:'+['#ffd54f','#cfd8dc','#ff9800','#607d8b'][Math.min(i,3)]+'">'+(i+1)+'</span></td><td><strong style="color:'+dashExecPlayerColor(r.id)+'">'+r.name+'</strong></td><td><strong>'+r.pts+'</strong></td><td>'+r.exact+'</td><td>'+r.resultOnly+'</td><td>'+r.played+'</td><td><div style="height:6px;background:#1e3a5f;border-radius:99px;overflow:hidden;"><i style="display:block;height:100%;width:'+pct.toFixed(0)+'%;background:'+dashExecPlayerColor(r.id)+'"></i></div></td><td>'+pct.toFixed(1)+'%</td></tr>'; }).join('');
+      const clasifPanel = '<div class="dash-panel" data-dash-panel="clasificacion"><div class="dash-card"><h4>🏆 Clasificación · ' + (scope === 'acc' ? 'Acumulado' : 'Jornada') + '</h4><table class="dash-table"><thead><tr><th>#</th><th>Jugador</th><th>PTS</th><th>Exactos</th><th>Resultado</th><th>PJ</th><th style="width:120px;">Aciertos</th><th>%</th></tr></thead><tbody>' + clasifRows + '</tbody></table></div></div>';
+      const matrixRows = rows.map((row, idx) => '<tr><td style="color:var(--muted);">'+(idx+1)+'</td><td><strong>'+row.local+'</strong> '+row.realH+'-'+row.realA+' <strong>'+row.visitante+'</strong></td>' + row.playerLines.map(pl => { const cls = pl.np ? 'np' : (pl.exact ? 'exact' : (pl.pts === 1 ? 'one' : 'zero')); return '<td><div class="dash-cell '+cls+'">'+pl.predText+' · '+pl.pts+'</div></td>'; }).join('') + '</tr>').join('');
+      const tablaPanel = '<div class="dash-panel" data-dash-panel="tabla"><div class="dash-card"><h4>🗂️ Tabla completa · Resultado vs pronóstico</h4><div class="dash-matrix"><table class="dash-table"><thead><tr><th>#</th><th>Partido · Real</th>' + PLAYERS.map(p => '<th style="color:'+dashExecPlayerColor(p)+'">'+PLAYER_NAMES[p]+'</th>').join('') + '</tr></thead><tbody>' + matrixRows + '</tbody></table></div></div></div>';
+      body.innerHTML = analisisPanel + graficasPanel + clasifPanel + tablaPanel;
+    }
     function downloadResumenChampionsPdf() {
       const doc = pdfNewDoc();
       if (!doc) return;
@@ -11580,7 +11678,13 @@ function onLibPredChange(e) {
       pdfFooterAndSave(doc, 'resumen-libertadores-suramericana.pdf');
     }
 
-function showFutbolSub(sub) {
+    document.getElementById('dashExecTabs')?.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-dash-tab]'); if (!btn) return;
+      document.querySelectorAll('#dashExecTabs button').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('[data-dash-panel]').forEach(p => p.classList.toggle('active', p.dataset.dashPanel === btn.dataset.dashTab));
+    });
+    document.getElementById('resumenClScope')?.addEventListener('change', renderResumenDashboard);
+    function showFutbolSub(sub) {
       sub = sub || 'champions';
       document.querySelectorAll('#futbolSubnav button').forEach(b => {
         b.classList.toggle('active', b.dataset.futbolSub === sub);
@@ -11659,6 +11763,7 @@ function showFutbolSub(sub) {
       renderLeaderboard();
       renderStats();
       renderPersonalBar();
+      if (typeof renderResumenDashboard === 'function') renderResumenDashboard();
       updateSyncStatus('saving');
 
       // 2) Luego intenta la nube (con timeout); si falla, ya se ve la app
